@@ -9,7 +9,10 @@
       "Bash(javap -cp \"classes;lib/*\" -classpath . LoginFrame)",
       "Bash(javap -cp \"classes;lib/*\" Database)",
       "Bash(javap -cp \"classes;lib/*\" com.formdev.flatlaf.FlatLightLaf)",
-      "Bash(jar tf *)"
+      "Bash(jar tf *)",
+      "Bash(javac -d classes -cp \"lib/*\" Database.java LoginFrame.java RegisterFrame.java DashboardFrame.java AplikasiKeuangan.java RiwayatFrame.java UsersFrame.java com/formdev/flatlaf/FlatLightLaf.java)",
+      "Bash(java -cp \"classes;lib/*\" TestKoneksi)",
+      "Bash(java -cp \"classes;lib/*\" QueryTransactionsCli)"
     ]
   }
 }

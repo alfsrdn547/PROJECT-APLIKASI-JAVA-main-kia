@@ -21,39 +21,40 @@ public class RiwayatFrame extends JFrame {
     public RiwayatFrame() {
         // Pengaturan Window
         setTitle("Riwayat Transaksi - Manajer Keuangan");
-        setSize(700, 500);
+        setSize(800, 540);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(20, 20));
+        setLayout(new BorderLayout(15, 15));
 
         // --- Panel Judul (Atas) ---
         JPanel panelJudul = new JPanel();
         panelJudul.setBackground(new Color(41, 128, 185));
-        JLabel lblJudul = new JLabel("RIWAYAT TRANSAKSI");
+        panelJudul.setBorder(BorderFactory.createEmptyBorder(12, 10, 12, 10));
+        JLabel lblJudul = new JLabel("📋 RIWAYAT TRANSAKSI");
         lblJudul.setForeground(Color.WHITE);
-        lblJudul.setFont(new Font("Arial", Font.BOLD, 24));
+        lblJudul.setFont(new Font("Arial", Font.BOLD, 22));
         panelJudul.add(lblJudul);
         add(panelJudul, BorderLayout.NORTH);
 
         // --- Tabel Riwayat (Tengah) ---
-        String[] kolom = { "Keterangan", "Jenis", "Jumlah" };
+        String[] kolom = { "Tanggal", "Keterangan", "Jenis", "Jumlah" };
         tableModel = new DefaultTableModel(kolom, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false; // Tidak bisa diedit
+                return false;
             }
         };
         tabelRiwayat = new JTable(tableModel) {
             @Override
             public void changeSelection(int row, int column, boolean toggle, boolean extend) {
-                // Prevent selecting the total row (when shown)
+                // Cegah pemilihan baris total (ditampilkan di paling bawah)
                 if (showTotal && row == getRowCount() - 1) return;
                 super.changeSelection(row, column, toggle, extend);
             }
         };
         tabelRiwayat.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabelRiwayat.setFont(new Font("Arial", Font.PLAIN, 12));
-        tabelRiwayat.setRowHeight(28);
+        tabelRiwayat.setRowHeight(26);
         tabelRiwayat.setShowGrid(false);
         tabelRiwayat.setIntercellSpacing(new Dimension(0, 0));
         tabelRiwayat.setSelectionBackground(new Color(229, 242, 255));
@@ -63,19 +64,21 @@ public class RiwayatFrame extends JFrame {
         header.setBackground(new Color(41, 128, 185));
         header.setForeground(Color.WHITE);
         header.setFont(new Font("Arial", Font.BOLD, 13));
-        header.setPreferredSize(new Dimension(header.getPreferredSize().width, 30));
+        header.setPreferredSize(new Dimension(header.getPreferredSize().width, 32));
+        ((DefaultTableCellRenderer) header.getDefaultRenderer()).setHorizontalAlignment(SwingConstants.CENTER);
+
+        // Lebar kolom
+        tabelRiwayat.getColumnModel().getColumn(0).setPreferredWidth(140);
+        tabelRiwayat.getColumnModel().getColumn(1).setPreferredWidth(280);
+        tabelRiwayat.getColumnModel().getColumn(2).setPreferredWidth(110);
+        tabelRiwayat.getColumnModel().getColumn(3).setPreferredWidth(160);
 
         JScrollPane scrollPane = new JScrollPane(tabelRiwayat);
         scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
         add(scrollPane, BorderLayout.CENTER);
 
-        // Adjust column widths and renderers
-        tabelRiwayat.getColumnModel().getColumn(0).setPreferredWidth(360);
-        tabelRiwayat.getColumnModel().getColumn(1).setPreferredWidth(140);
-        tabelRiwayat.getColumnModel().getColumn(2).setPreferredWidth(140);
-
-        // Custom renderers that highlight the total row identified by the first-column marker
-        DefaultTableCellRenderer rightRenderer = new DefaultTableCellRenderer() {
+        // Renderer kustom untuk baris total
+        DefaultTableCellRenderer baseRenderer = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
                 boolean isTotalRow = false;
@@ -86,19 +89,29 @@ public class RiwayatFrame extends JFrame {
                     isTotalRow = false;
                 }
                 Component c = super.getTableCellRendererComponent(table, value, isSelected && !isTotalRow, hasFocus, row, column);
-                setHorizontalAlignment(SwingConstants.RIGHT);
                 if (isTotalRow) {
                     c.setFont(c.getFont().deriveFont(Font.BOLD));
-                    c.setBackground(new Color(250, 250, 250));
+                    c.setBackground(new Color(245, 245, 245));
+                    c.setForeground(new Color(41, 128, 185));
                     if (c instanceof JComponent) {
                         ((JComponent) c).setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(200, 200, 200)));
                     }
                 } else {
                     c.setBackground(Color.WHITE);
+                    c.setForeground(Color.BLACK);
                     if (c instanceof JComponent) {
                         ((JComponent) c).setBorder(null);
                     }
                 }
+                return c;
+            }
+        };
+
+        DefaultTableCellRenderer leftRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = baseRenderer.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                setHorizontalAlignment(SwingConstants.LEFT);
                 return c;
             }
         };
@@ -106,44 +119,35 @@ public class RiwayatFrame extends JFrame {
         DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-                boolean isTotalRow = false;
-                try {
-                    Object marker = table.getValueAt(row, 0);
-                    isTotalRow = marker != null && "Total Saldo:".equals(marker.toString());
-                } catch (Exception ex) {
-                    isTotalRow = false;
-                }
-                Component c = super.getTableCellRendererComponent(table, value, isSelected && !isTotalRow, hasFocus, row, column);
+                Component c = baseRenderer.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
                 setHorizontalAlignment(SwingConstants.CENTER);
-                if (isTotalRow) {
-                    c.setFont(c.getFont().deriveFont(Font.BOLD));
-                    c.setBackground(new Color(250, 250, 250));
-                    if (c instanceof JComponent) {
-                        ((JComponent) c).setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(200, 200, 200)));
-                    }
-                } else {
-                    c.setBackground(Color.WHITE);
-                    if (c instanceof JComponent) {
-                        ((JComponent) c).setBorder(null);
-                    }
-                }
                 return c;
             }
         };
 
-        tabelRiwayat.getColumnModel().getColumn(1).setCellRenderer(centerRenderer);
-        tabelRiwayat.getColumnModel().getColumn(2).setCellRenderer(rightRenderer);
+        DefaultTableCellRenderer rightRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = baseRenderer.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                setHorizontalAlignment(SwingConstants.RIGHT);
+                return c;
+            }
+        };
+
+        tabelRiwayat.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
+        tabelRiwayat.getColumnModel().getColumn(1).setCellRenderer(leftRenderer);
+        tabelRiwayat.getColumnModel().getColumn(2).setCellRenderer(centerRenderer);
+        tabelRiwayat.getColumnModel().getColumn(3).setCellRenderer(rightRenderer);
 
         // --- Panel Status dan Tombol (Bawah) ---
         JPanel panelBawah = new JPanel(new BorderLayout(10, 0));
-        panelBawah.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        panelBawah.setBorder(BorderFactory.createEmptyBorder(8, 15, 12, 15));
         panelBawah.setBackground(Color.WHITE);
-        panelBawah.add(new JSeparator(SwingConstants.HORIZONTAL), BorderLayout.NORTH);
 
-        // Checkbox to toggle total row visibility
         cbShowTotal = new JCheckBox("Tampilkan Total", true);
         cbShowTotal.setBackground(Color.WHITE);
         cbShowTotal.setFont(new Font("Arial", Font.PLAIN, 12));
+        cbShowTotal.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         cbShowTotal.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -153,11 +157,11 @@ public class RiwayatFrame extends JFrame {
         });
         panelBawah.add(cbShowTotal, BorderLayout.WEST);
 
-        // Panel Tombol
-        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        // Panel Tombol di kanan
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         panelTombol.setBackground(Color.WHITE);
 
-        JButton btnRefresh = new JButton("Refresh");
+        JButton btnRefresh = new JButton("🔄 Refresh");
         btnRefresh.setBackground(new Color(52, 152, 219));
         btnRefresh.addActionListener(new ActionListener() {
             @Override
@@ -168,11 +172,7 @@ public class RiwayatFrame extends JFrame {
         styleButton(btnRefresh);
         panelTombol.add(btnRefresh);
 
-        JPanel panelExportGroup = new JPanel(new GridLayout(1, 3, 10, 0));
-        panelExportGroup.setBackground(Color.WHITE);
-        panelExportGroup.setOpaque(false);
-
-        JButton btnExportMinggu = new JButton("Export Mingguan");
+        JButton btnExportMinggu = new JButton("📅 Mingguan");
         btnExportMinggu.setBackground(new Color(39, 174, 96));
         btnExportMinggu.addActionListener(new ActionListener() {
             @Override
@@ -181,10 +181,9 @@ public class RiwayatFrame extends JFrame {
             }
         });
         styleButton(btnExportMinggu);
-        btnExportMinggu.setPreferredSize(new Dimension(130, 34));
-        panelExportGroup.add(btnExportMinggu);
+        panelTombol.add(btnExportMinggu);
 
-        JButton btnExportBulan = new JButton("Export Bulanan");
+        JButton btnExportBulan = new JButton("📅 Bulanan");
         btnExportBulan.setBackground(new Color(39, 174, 96));
         btnExportBulan.addActionListener(new ActionListener() {
             @Override
@@ -193,10 +192,9 @@ public class RiwayatFrame extends JFrame {
             }
         });
         styleButton(btnExportBulan);
-        btnExportBulan.setPreferredSize(new Dimension(130, 34));
-        panelExportGroup.add(btnExportBulan);
+        panelTombol.add(btnExportBulan);
 
-        JButton btnExportTahun = new JButton("Export Tahunan");
+        JButton btnExportTahun = new JButton("📅 Tahunan");
         btnExportTahun.setBackground(new Color(39, 174, 96));
         btnExportTahun.addActionListener(new ActionListener() {
             @Override
@@ -205,12 +203,9 @@ public class RiwayatFrame extends JFrame {
             }
         });
         styleButton(btnExportTahun);
-        btnExportTahun.setPreferredSize(new Dimension(130, 34));
-        panelExportGroup.add(btnExportTahun);
+        panelTombol.add(btnExportTahun);
 
-        panelTombol.add(panelExportGroup);
-
-        JButton btnKembali = new JButton("Kembali");
+        JButton btnKembali = new JButton("❌ Tutup");
         btnKembali.setBackground(new Color(149, 165, 166));
         btnKembali.addActionListener(new ActionListener() {
             @Override
@@ -235,19 +230,21 @@ public class RiwayatFrame extends JFrame {
         totalSaldo = 0;
 
         for (Database.Transaction tx : Database.getTransactions()) {
+            String jumlah;
             if (tx.type.equals("Pengeluaran")) {
                 totalSaldo -= tx.amount;
-                tableModel.addRow(new Object[] { tx.description, tx.type, "- " + formatRupiah(tx.amount) });
+                jumlah = "- " + formatRupiah(tx.amount);
             } else {
                 totalSaldo += tx.amount;
-                tableModel.addRow(new Object[] { tx.description, tx.type, "+ " + formatRupiah(tx.amount) });
+                jumlah = "+ " + formatRupiah(tx.amount);
             }
+            tableModel.addRow(new Object[] { formatTanggal(tx.createdAt), tx.description, tx.type, jumlah });
         }
 
         // Tambahkan baris total di bagian paling bawah tabel jika diinginkan
         if (showTotal) {
             String totalText = (totalSaldo < 0 ? "- " : "+ ") + formatRupiah(Math.abs(totalSaldo));
-            tableModel.addRow(new Object[] { "Total Saldo:", "", totalText });
+            tableModel.addRow(new Object[] { "Total Saldo:", "", "", totalText });
         }
     }
 
@@ -256,13 +253,19 @@ public class RiwayatFrame extends JFrame {
         JOptionPane.showMessageDialog(this, "Data berhasil diperbarui!", "Refresh", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // total saldo sekarang ditampilkan sebagai baris terakhir pada tabel
+    private String formatTanggal(java.sql.Timestamp ts) {
+        if (ts == null) return "-";
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm");
+        return sdf.format(ts);
+    }
 
     private void styleButton(JButton button) {
         button.setForeground(Color.WHITE);
         button.setFont(new Font("Arial", Font.BOLD, 12));
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        button.setOpaque(true);
     }
 
     private void exportByPeriod(String period) {
@@ -304,6 +307,10 @@ public class RiwayatFrame extends JFrame {
             return;
         }
         File target = chooser.getSelectedFile();
+        // Pastikan ekstensi .csv
+        if (!target.getName().toLowerCase().endsWith(".csv")) {
+            target = new File(target.getParentFile(), target.getName() + ".csv");
+        }
         try {
             exportTransactionsToCsv(list, target);
             JOptionPane.showMessageDialog(this, "Export berhasil: " + target.getAbsolutePath(), "Sukses", JOptionPane.INFORMATION_MESSAGE);
@@ -323,9 +330,8 @@ public class RiwayatFrame extends JFrame {
                     tanggal = ldt.format(fmt);
                 }
                 String jumlah = (tx.type.equals("Pengeluaran") ? "- " : "+ ") + formatRupiah(tx.amount);
-                // Escape double quotes in description
-                String ket = tx.description.replace("\"", "\"\"");
-                fw.write(String.format("%s,%s,%s,%s\n", tanggal, ket, tx.type, jumlah));
+                String ket = tx.description == null ? "" : tx.description.replace("\"", "\"\"");
+                fw.write(String.format("%s,\"%s\",%s,%s\n", tanggal, ket, tx.type, jumlah));
             }
         }
     }

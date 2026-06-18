@@ -9,16 +9,13 @@ public class Database {
     private static final String SQL_FILE = "produk_db.sql";
     private static final String SERVER_URL = "jdbc:mysql://localhost:3306/?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
     private static final String DB_URL = "jdbc:mysql://localhost:3306/produk_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
-    private static String USER = "root";
-    private static String PASSWORD = "Alfi_syahrin54789";
+    private static final String USER = "root";
+    private static String password = resolvePassword();
     private static String currentUsername = null;
 
-    private static String getPasswordFromConfig() {
-        String pass = System.getenv("MYSQL_PASSWORD");
-        if (pass == null) {
-            pass = "Alfi_syahrin54789";
-        }
-        return pass;
+    private static String resolvePassword() {
+        String env = System.getenv("MYSQL_PASSWORD");
+        return (env != null && !env.isEmpty()) ? env : "Alfi_syahrin54789";
     }
 
     static {
@@ -30,7 +27,7 @@ public class Database {
     }
 
     public static void initDatabase() {
-        try (Connection conn = DriverManager.getConnection(SERVER_URL, USER, PASSWORD);
+        try (Connection conn = DriverManager.getConnection(SERVER_URL, USER, password);
              Statement st = conn.createStatement()) {
             st.executeUpdate("CREATE DATABASE IF NOT EXISTS produk_db");
             st.executeUpdate("USE produk_db");
@@ -126,7 +123,7 @@ public class Database {
     }
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(DB_URL, USER, PASSWORD);
+        return DriverManager.getConnection(DB_URL, USER, password);
     }
 
     public static boolean validateUser(String username, String password) {
@@ -146,7 +143,7 @@ public class Database {
     }
 
     public static boolean registerUser(String username, String password) {
-        if (username.isEmpty() || password.isEmpty()) {
+        if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
             return false;
         }
 

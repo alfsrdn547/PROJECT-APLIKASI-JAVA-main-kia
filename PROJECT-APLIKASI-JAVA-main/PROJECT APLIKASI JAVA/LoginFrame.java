@@ -4,6 +4,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 public class LoginFrame extends JFrame {
     private JTextField txtUsername;
@@ -125,6 +127,7 @@ public class LoginFrame extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
                 // Buka halaman register
+                Database.setCurrentUsername(null);
                 dispose();
                 SwingUtilities.invokeLater(() -> {
                     RegisterFrame register = new RegisterFrame();
@@ -153,6 +156,9 @@ public class LoginFrame extends JFrame {
 
         // Set Background
         setBackground(Color.WHITE);
+
+        // Pastikan tekan Enter di field username bisa langsung pindah ke password
+        SwingUtilities.invokeLater(() -> txtUsername.requestFocusInWindow());
     }
 
     private void prosesLogin() {
@@ -170,21 +176,18 @@ public class LoginFrame extends JFrame {
         } else {
             lblError.setText("Username atau Password salah!");
             txtPassword.setText("");
-            txtUsername.requestFocus();
+            txtUsername.requestFocusInWindow();
         }
     }
 
     private void loginBerhasil() {
-        // Sembunyikan login frame
-        setVisible(false);
+        // Tutup login frame sepenuhnya agar tidak menumpuk window
+        dispose();
 
         // Tampilkan dashboard
         SwingUtilities.invokeLater(() -> {
             DashboardFrame dashboard = new DashboardFrame();
             dashboard.setVisible(true);
-
-            // Hapus login frame dari memori ketika dashboard ditutup
-            dashboard.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         });
     }
 
