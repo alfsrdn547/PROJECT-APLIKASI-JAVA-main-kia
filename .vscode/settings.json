@@ -1,0 +1,8 @@
+{
+    "java.project.referencedLibraries": [
+        "lib/**/*.jar",
+        "PROJECT-APLIKASI-JAVA-main/PROJECT APLIKASI JAVA/lib/flatlaf-3.5.4.jar",
+        "PROJECT-APLIKASI-JAVA-main/PROJECT APLIKASI JAVA/lib/flatlaf-extras-3.5.4.jar",
+        "PROJECT-APLIKASI-JAVA-main/PROJECT APLIKASI JAVA/lib/mysql-connector-j-9.6.0.jar"
+    ]
+}

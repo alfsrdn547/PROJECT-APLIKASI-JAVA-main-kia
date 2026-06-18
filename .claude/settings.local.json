@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(javac -cp \"lib/mysql-connector-j-9.6.0.jar\" -d classes *.java)",
+      "Bash(javac -cp \"lib/*\" -d classes *.java)",
+      "Bash(rm -rf classes)",
+      "Bash(mkdir -p classes)",
+      "Bash(java -cp \"classes;lib/*\" -e \"\" LoginFrame)",
+      "Bash(javap -cp \"classes;lib/*\" -classpath . LoginFrame)",
+      "Bash(javap -cp \"classes;lib/*\" Database)",
+      "Bash(javap -cp \"classes;lib/*\" com.formdev.flatlaf.FlatLightLaf)",
+      "Bash(jar tf *)"
+    ]
+  }
+}
