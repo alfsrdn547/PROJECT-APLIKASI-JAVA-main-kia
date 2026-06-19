@@ -6,7 +6,7 @@ REM Compile ke folder classes/
 if exist classes rd /s /q classes
 mkdir classes
 echo [INFO] Mengkompilasi ulang semua file Java...
-javac -cp "lib/*" -d classes *.java com\formdev\flatlaf\*.java
+javac -cp "lib/*" -d classes *.java
 if errorlevel 1 (
     echo.
     echo [ERROR] Gagal compile. Periksa error di atas.
@@ -15,8 +15,10 @@ if errorlevel 1 (
 )
 echo [OK] Kompilasi selesai.
 
-REM Jalankan dengan classpath yang benar: classes + semua library di lib/
+REM Jalankan dengan classpath yang benar.
+REM FlatLaf asli HARUS di depan (di classpath) agar tidak ditimpa oleh stub.
+REM Sekarang stub sudah dihapus, sehingga cukup gunakan lib/*;classes.
 echo.
 echo [INFO] Menjalankan aplikasi...
-java -cp "classes;lib/*" LoginFrame
+java -cp "lib/*;classes" LoginFrame
 pause

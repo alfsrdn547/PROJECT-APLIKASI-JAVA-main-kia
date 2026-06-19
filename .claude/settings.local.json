@@ -12,7 +12,15 @@
       "Bash(jar tf *)",
       "Bash(javac -d classes -cp \"lib/*\" Database.java LoginFrame.java RegisterFrame.java DashboardFrame.java AplikasiKeuangan.java RiwayatFrame.java UsersFrame.java com/formdev/flatlaf/FlatLightLaf.java)",
       "Bash(java -cp \"classes;lib/*\" TestKoneksi)",
-      "Bash(java -cp \"classes;lib/*\" QueryTransactionsCli)"
+      "Bash(java -cp \"classes;lib/*\" QueryTransactionsCli)",
+      "Bash(git commit -m 'Fix menyeluruh semua frame agar aplikasi berjalan end-to-end *)",
+      "Bash(where jar.exe)",
+      "Bash(\"C:\\\\Program Files\\\\Java\\\\jdk-25\\\\bin\\\\jar.exe\" -tf lib/flatlaf-3.5.4.jar)",
+      "Read(//c/Program Files/Java/**)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Bash(\"C:\\\\Program Files\\\\Java\\\\jdk-25.0.2\\\\bin\\\\jar.exe\" -tf \"C:\\\\Users\\\\alfis\\\\Downloads\\\\PROJECT-APLIKASI-JAVA-main kia\\\\PROJECT-APLIKASI-JAVA-main\\\\PROJECT APLIKASI JAVA\\\\lib\\\\flatlaf-3.5.4.jar\")",
+      "Bash(mkdir classes *)",
+      "Bash(java -cp \"lib/*;classes\" TestKoneksi)"
     ]
   }
 }
