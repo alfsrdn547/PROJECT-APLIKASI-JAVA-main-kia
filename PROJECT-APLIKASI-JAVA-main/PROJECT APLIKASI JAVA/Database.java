@@ -49,6 +49,19 @@ public class Database {
                     + ")");
             ensureCreatedAtColumn(conn);
 
+            // Tabel untuk menyimpan riwayat transaksi yang sudah di-reset
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS transactions_history ("
+                    + "id INT AUTO_INCREMENT PRIMARY KEY, "
+                    + "username VARCHAR(100) NOT NULL, "
+                    + "description VARCHAR(255) NOT NULL, "
+                    + "type VARCHAR(20) NOT NULL, "
+                    + "amount BIGINT NOT NULL, "
+                    + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                    + "deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                    + "INDEX idx_username (username)"
+                    + ")");
+            ensureHistoryDeletedAtColumn(conn);
+
             if (!userExists(conn, "admin")) {
                 try (PreparedStatement ps = conn.prepareStatement("INSERT INTO users (username, password) VALUES (?, ?)")) {
                     ps.setString(1, "admin");
@@ -103,6 +116,20 @@ public class Database {
             }
         } catch (SQLException e) {
             System.err.println("Gagal memastikan kolom created_at: " + e.getMessage());
+        }
+    }
+
+    private static void ensureHistoryDeletedAtColumn(Connection conn) {
+        try {
+            ResultSet rs = conn.getMetaData().getColumns(null, null, "transactions_history", "deleted_at");
+            if (!rs.next()) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "ALTER TABLE transactions_history ADD COLUMN deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")) {
+                    ps.executeUpdate();
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Gagal memastikan kolom deleted_at: " + e.getMessage());
         }
     }
 
@@ -269,13 +296,151 @@ public class Database {
         if (currentUsername == null) {
             return false;
         }
+        try (Connection conn = getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                // Pindahkan transaksi aktif ke history sebelum dihapus
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO transactions_history (username, description, type, amount, created_at) "
+                                + "SELECT username, description, type, amount, created_at "
+                                + "FROM transactions WHERE username = ?")) {
+                    ps.setString(1, currentUsername);
+                    ps.executeUpdate();
+                }
+                // Baru hapus dari tabel aktif
+                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM transactions WHERE username = ?")) {
+                    ps.setString(1, currentUsername);
+                    ps.executeUpdate();
+                }
+                conn.commit();
+                return true;
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            System.err.println("Error mereset transaksi: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static class HistoryTransaction {
+        public final int id;
+        public final String description;
+        public final String type;
+        public final long amount;
+        public final Timestamp createdAt;
+        public final Timestamp deletedAt;
+
+        public HistoryTransaction(int id, String description, String type, long amount, Timestamp createdAt, Timestamp deletedAt) {
+            this.id = id;
+            this.description = description;
+            this.type = type;
+            this.amount = amount;
+            this.createdAt = createdAt;
+            this.deletedAt = deletedAt;
+        }
+    }
+
+    public static List<HistoryTransaction> getHistoryTransactions() {
+        List<HistoryTransaction> history = new ArrayList<>();
+        if (currentUsername == null) {
+            return history;
+        }
+        String sql = "SELECT id, description, type, amount, created_at, deleted_at "
+                + "FROM transactions_history WHERE username = ? ORDER BY created_at ASC";
         try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement("DELETE FROM transactions WHERE username = ?")) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, currentUsername);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    history.add(new HistoryTransaction(
+                            rs.getInt("id"),
+                            rs.getString("description"),
+                            rs.getString("type"),
+                            rs.getLong("amount"),
+                            rs.getTimestamp("created_at"),
+                            rs.getTimestamp("deleted_at")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error membaca riwayat transaksi terhapus: " + e.getMessage());
+        }
+        return history;
+    }
+
+    public static boolean restoreTransaction(int historyId) {
+        if (currentUsername == null) {
+            return false;
+        }
+        try (Connection conn = getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                // Ambil transaksi dari history
+                String description;
+                String type;
+                long amount;
+                Timestamp createdAt;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT description, type, amount, created_at FROM transactions_history WHERE id = ? AND username = ?")) {
+                    ps.setInt(1, historyId);
+                    ps.setString(2, currentUsername);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            conn.rollback();
+                            return false;
+                        }
+                        description = rs.getString("description");
+                        type = rs.getString("type");
+                        amount = rs.getLong("amount");
+                        createdAt = rs.getTimestamp("created_at");
+                    }
+                }
+                // Masukkan kembali ke tabel aktif dengan created_at asli
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO transactions (username, description, type, amount, created_at) VALUES (?, ?, ?, ?, ?)")) {
+                    ps.setString(1, currentUsername);
+                    ps.setString(2, description);
+                    ps.setString(3, type);
+                    ps.setLong(4, amount);
+                    ps.setTimestamp(5, createdAt);
+                    ps.executeUpdate();
+                }
+                // Hapus dari history
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM transactions_history WHERE id = ? AND username = ?")) {
+                    ps.setInt(1, historyId);
+                    ps.setString(2, currentUsername);
+                    ps.executeUpdate();
+                }
+                conn.commit();
+                return true;
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            System.err.println("Error memulihkan transaksi: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean clearHistory() {
+        if (currentUsername == null) {
+            return false;
+        }
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM transactions_history WHERE username = ?")) {
             ps.setString(1, currentUsername);
             ps.executeUpdate();
             return true;
         } catch (SQLException e) {
-            System.err.println("Error mereset transaksi: " + e.getMessage());
+            System.err.println("Error menghapus riwayat transaksi: " + e.getMessage());
             return false;
         }
     }

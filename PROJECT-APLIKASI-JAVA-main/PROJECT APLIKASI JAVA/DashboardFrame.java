@@ -15,7 +15,8 @@ public class DashboardFrame extends JFrame {
     public DashboardFrame() {
         // Pengaturan Window
         setTitle("Dashboard - Manajer Keuangan");
-        setSize(900, 680);
+        setSize(1100, 780);
+        setMinimumSize(new Dimension(1100, 780));
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(15, 15));
@@ -82,9 +83,11 @@ public class DashboardFrame extends JFrame {
         add(panelRingkasan, BorderLayout.CENTER);
 
         // --- Panel Tombol (Bawah) ---
-        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 15));
+        JPanel panelTombol = new JPanel(new GridLayout(2, 4, 12, 12));
         panelTombol.setBackground(Color.WHITE);
-        panelTombol.setBorder(BorderFactory.createEmptyBorder(0, 20, 10, 20));
+        panelTombol.setBorder(BorderFactory.createEmptyBorder(10, 20, 15, 20));
+
+        Dimension btnSize = new Dimension(180, 48);
 
         btnTambahTransaksi = new JButton("➕ Tambah Transaksi");
         btnTambahTransaksi.setBackground(primary);
@@ -93,6 +96,7 @@ public class DashboardFrame extends JFrame {
         btnTambahTransaksi.setFont(new Font("Dialog", Font.BOLD, 13));
         btnTambahTransaksi.setFocusPainted(false);
         btnTambahTransaksi.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnTambahTransaksi.setPreferredSize(btnSize);
         btnTambahTransaksi.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -113,6 +117,7 @@ public class DashboardFrame extends JFrame {
         btnRefresh.setFont(new Font("Dialog", Font.BOLD, 13));
         btnRefresh.setFocusPainted(false);
         btnRefresh.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnRefresh.setPreferredSize(btnSize);
         btnRefresh.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -128,6 +133,7 @@ public class DashboardFrame extends JFrame {
         btnLihatUsers.setFont(new Font("Dialog", Font.BOLD, 13));
         btnLihatUsers.setFocusPainted(false);
         btnLihatUsers.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnLihatUsers.setPreferredSize(btnSize);
         btnLihatUsers.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -143,6 +149,7 @@ public class DashboardFrame extends JFrame {
         btnReset.setFont(new Font("Dialog", Font.BOLD, 13));
         btnReset.setFocusPainted(false);
         btnReset.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnReset.setPreferredSize(btnSize);
         btnReset.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -151,6 +158,22 @@ public class DashboardFrame extends JFrame {
         });
         panelTombol.add(btnReset);
 
+        JButton btnRiwayatTerhapus = new JButton("📂 Riwayat Terhapus");
+        btnRiwayatTerhapus.setBackground(new Color(192, 57, 43));
+        btnRiwayatTerhapus.setForeground(Color.WHITE);
+        btnRiwayatTerhapus.putClientProperty("JButton.buttonType", "roundRect");
+        btnRiwayatTerhapus.setFont(new Font("Dialog", Font.BOLD, 13));
+        btnRiwayatTerhapus.setFocusPainted(false);
+        btnRiwayatTerhapus.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnRiwayatTerhapus.setPreferredSize(btnSize);
+        btnRiwayatTerhapus.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                showRiwayatTerhapus();
+            }
+        });
+        panelTombol.add(btnRiwayatTerhapus);
+
         btnLihatRiwayat = new JButton("📋 Lihat Riwayat");
         btnLihatRiwayat.setBackground(new Color(93, 173, 226));
         btnLihatRiwayat.setForeground(Color.WHITE);
@@ -158,6 +181,7 @@ public class DashboardFrame extends JFrame {
         btnLihatRiwayat.setFont(new Font("Dialog", Font.BOLD, 13));
         btnLihatRiwayat.setFocusPainted(false);
         btnLihatRiwayat.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnLihatRiwayat.setPreferredSize(btnSize);
         btnLihatRiwayat.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -166,6 +190,12 @@ public class DashboardFrame extends JFrame {
         });
         panelTombol.add(btnLihatRiwayat);
 
+        // Placeholder kosong (kolom 7 dari 8) agar tombol Logout jadi lebar penuh di kolom 8
+        JLabel placeholder = new JLabel("");
+        placeholder.setBackground(Color.WHITE);
+        placeholder.setOpaque(true);
+        panelTombol.add(placeholder);
+
         btnLogout = new JButton("🚪 Logout");
         btnLogout.setBackground(new Color(192, 57, 43));
         btnLogout.setForeground(Color.WHITE);
@@ -173,6 +203,7 @@ public class DashboardFrame extends JFrame {
         btnLogout.putClientProperty("JButton.buttonType", "roundRect");
         btnLogout.setFocusPainted(false);
         btnLogout.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnLogout.setPreferredSize(btnSize);
         btnLogout.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -214,6 +245,14 @@ public class DashboardFrame extends JFrame {
             RiwayatFrame riwayat = new RiwayatFrame();
             riwayat.setLocationRelativeTo(this);
             riwayat.setVisible(true);
+        });
+    }
+
+    private void showRiwayatTerhapus() {
+        SwingUtilities.invokeLater(() -> {
+            RiwayatTerhapusFrame riwayatTerhapus = new RiwayatTerhapusFrame();
+            riwayatTerhapus.setLocationRelativeTo(this);
+            riwayatTerhapus.setVisible(true);
         });
     }
 
@@ -278,12 +317,18 @@ public class DashboardFrame extends JFrame {
 
     private void resetSaldo() {
         int confirm = JOptionPane.showConfirmDialog(this,
-                "Apakah Anda yakin ingin mereset semua data transaksi? Tindakan ini tidak dapat dibatalkan.",
+                "Reset saldo akan menghapus transaksi aktif, namun riwayatnya TETAP AMAN dan tersimpan.\n"
+                        + "Anda dapat melihat dan memulihkan transaksi terhapus dari menu 'Riwayat Terhapus'.\n\n"
+                        + "Apakah Anda yakin ingin mereset saldo?",
                 "Konfirmasi Reset", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
             if (Database.resetTransactions()) {
                 updateRingkasan();
-                JOptionPane.showMessageDialog(this, "Saldo berhasil direset!", "Reset Berhasil",
+                JOptionPane.showMessageDialog(this,
+                        "Saldo berhasil direset!\n"
+                                + "Riwayat transaksi tersimpan dengan aman.\n"
+                                + "Buka 'Riwayat Terhapus' untuk melihat atau memulihkannya.",
+                        "Reset Berhasil",
                         JOptionPane.INFORMATION_MESSAGE);
             } else {
                 JOptionPane.showMessageDialog(this, "Error saat mereset data!", "Error", JOptionPane.ERROR_MESSAGE);
@@ -331,7 +376,7 @@ public class DashboardFrame extends JFrame {
         @Override
         public Dimension getPreferredSize() {
             // Memberi ruang chart + legend di bawahnya
-            return new Dimension(600, 420);
+            return new Dimension(720, 460);
         }
 
         @Override
